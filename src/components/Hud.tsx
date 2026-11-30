@@ -117,104 +117,167 @@ export default function Hud({
         </div>
       )}
 
-      {/* compass + toasts */}
+      {/* compass + toasts (desktop / shared; touch adds inline pause pill) */}
       <div className="absolute left-1/2 top-2 flex -translate-x-1/2 flex-col items-center">
-        <Compass getLive={getLive} />
-        <div className="-mt-1.5 font-display text-[9px] tracking-[0.35em] text-white/45">
-          CH.{String(def.id).padStart(2, "0")} · {def.location.toUpperCase()}
+        <div className="flex items-center gap-2">
+          <Compass getLive={getLive} />
+          {touchActions && (
+            <button
+              onClick={touchActions.pause}
+              className="pointer-events-auto border border-white/25 bg-[#040912]/75 px-2.5 py-1 font-tech text-[10px] font-bold tracking-widest text-white/85 backdrop-blur-sm"
+            >
+              ⏸
+            </button>
+          )}
         </div>
+        {!touchActions && (
+          <div className="-mt-1.5 font-display text-[9px] tracking-[0.35em] text-white/45">
+            CH.{String(def.id).padStart(2, "0")} · {def.location.toUpperCase()}
+          </div>
+        )}
         {snap.boss && (
-          <div className="mt-3 w-[min(560px,42vw)]">
+          <div className="mt-2 w-[min(560px,42vw)]">
             <div className="mb-1 flex justify-between font-display text-xs font-black tracking-[0.3em] text-[#e08cff]">
               <span>☠ {snap.boss.name}</span>
               <span>{Math.ceil((snap.boss.hp / snap.boss.max) * 100)}%</span>
             </div>
-            <Bar value={snap.boss.hp} max={snap.boss.max} color="linear-gradient(90deg,#8a1bff,#ff2bd6)" h={14} segments={20} />
+            <Bar value={snap.boss.hp} max={snap.boss.max} color="linear-gradient(90deg,#8a1bff,#ff2bd6)" h={touchActions ? 8 : 14} segments={20} />
           </div>
         )}
         {snap.timer && (
-          <div className="mt-3 w-[min(460px,80vw)]">
-            <div className="mb-1 flex justify-between font-display text-[11px] font-bold tracking-[0.25em] text-[#ffd23a]">
+          <div className="mt-2 w-[min(460px,70vw)]">
+            <div className="mb-1 flex justify-between font-display text-[10px] font-bold tracking-[0.2em] text-[#ffd23a] sm:text-[11px]">
               <span>⚡ {snap.timer.label}</span>
               <span>{Math.floor(snap.timer.value)}s / {snap.timer.max}s</span>
             </div>
-            <Bar value={snap.timer.value} max={snap.timer.max} color="linear-gradient(90deg,#ff9a1f,#ffe14a)" h={12} segments={15} />
+            <Bar value={snap.timer.value} max={snap.timer.max} color="linear-gradient(90deg,#ff9a1f,#ffe14a)" h={touchActions ? 8 : 12} segments={15} />
           </div>
         )}
-        <div className="mt-3 flex flex-col items-center gap-2">
-          {toasts.slice(-3).map((t) => (
+        <div className="mt-2 flex flex-col items-center gap-1.5">
+          {toasts.slice(-2).map((t) => (
             <div
               key={t.id}
-              className="toast-in hud-panel px-6 py-2 text-center"
+              className="toast-in hud-panel px-4 py-1.5 text-center sm:px-6 sm:py-2"
               style={{ ["--accent" as string]: t.kind === "good" ? "#4dffb0" : t.kind === "bad" ? "#ff3355" : t.kind === "warn" ? "#ffb020" : "#22e5ff" }}
             >
-              <div className="font-display text-[13px] font-black tracking-[0.25em]" style={{ color: "var(--accent)" }}>
+              <div className="font-display text-[11px] font-black tracking-[0.2em] sm:text-[13px]" style={{ color: "var(--accent)" }}>
                 {t.title}
               </div>
-              {t.text && <div className="text-sm text-white/80">{t.text}</div>}
+              {t.text && !touchActions && <div className="text-sm text-white/80">{t.text}</div>}
             </div>
           ))}
         </div>
       </div>
 
-      {/* objectives (bespoke tactical visor frame, responsive) */}
-      <div
-        className="absolute left-2 top-2 w-[178px] border-l-2 bg-[#040912]/70 px-2.5 py-2 backdrop-blur-sm sm:left-4 sm:top-4 sm:w-[270px] sm:px-3.5 sm:py-2.5"
-        style={{
-          borderColor: def.accent,
-          clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%)",
-        }}
-      >
-        <div className="mb-1 flex items-center justify-between border-b border-white/10 pb-1">
-          <div className="truncate font-cinzel text-[10px] font-bold tracking-[0.15em] text-white/90 sm:text-xs sm:tracking-[0.2em]">{def.title}</div>
-          <span className="hidden font-tech text-[9px] tracking-widest text-white/50 sm:inline">[M] LOG</span>
-        </div>
-        <div className="space-y-1">
-          {snap.objectives.map((o) => {
-            const showVal = o.target > 1;
-            return (
-              <div key={o.id} className={o.active ? "" : "hidden opacity-45 sm:block"}>
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold sm:gap-2 sm:text-[13px]">
-                  <span className="w-4 text-center text-xs sm:text-sm">{o.done ? "✔" : o.icon}</span>
-                  <span className={`truncate ${o.done ? "text-[#4dffb0] line-through decoration-[#4dffb0]/50" : o.active ? "text-white" : "text-white/75"}`}>{o.label}</span>
-                  {showVal && (
-                    <span className="ml-auto font-tech text-[10px] font-bold sm:text-[11px]" style={{ color: o.done ? "#4dffb0" : def.accent }}>
-                      {Math.floor(o.progress)}/{o.target}
-                    </span>
-                  )}
-                </div>
-                {showVal && !o.done && (
-                  <div className="ml-5 mt-1 sm:ml-6">
-                    <Bar value={o.progress} max={o.target} color={def.accent} h={3} />
-                  </div>
-                )}
-                {o.active && <div className="ml-5 mt-0.5 hidden text-[11px] leading-snug text-white/60 sm:ml-6 sm:block">{o.how}</div>}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* radar */}
-      <div className="absolute right-2 top-2 flex flex-col items-end gap-1 sm:right-4 sm:top-4 sm:gap-1.5">
-        <Radar getLive={getLive} size={touchActions ? 106 : 156} />
-        <div
-          className="flex gap-2 border-r-2 border-[#22e5ff]/50 bg-[#040912]/75 px-2 py-0.5 font-tech text-[9px] tracking-wider sm:gap-3 sm:px-3 sm:py-1 sm:text-[10px] sm:tracking-widest"
-          style={{ clipPath: "polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px)" }}
-        >
-          <span className="text-white/50">
-            K <span className="text-[#4dffb0]">{snap.kills}</span>
-          </span>
-          <span className="text-white/50">
-            H <span className={snap.enemyCount ? "text-[#ff4a5a]" : "text-white/40"}>{snap.enemyCount}</span>
-          </span>
-          {showFps && (
-            <span className="text-white/50">
-              FPS <span className="text-[#22e5ff]">{snap.fps}</span>
+      {/* TOP-LEFT: Option B slim vitals + objective on touch; full objective panel on desktop */}
+      {touchActions ? (
+        <div className="absolute left-2.5 top-2 space-y-1.5">
+          <div className="flex items-center gap-2 border-l-2 border-[#4dffb0] bg-[#040912]/75 px-2.5 py-1.5 backdrop-blur-sm">
+            <span className={`font-display text-xs font-black ${lowHp ? "blink text-[#ff3355]" : "text-[#4dffb0]"}`}>
+              HP {Math.ceil(snap.hp)}
             </span>
+            <div className="w-16">
+              <Bar value={snap.hp} max={snap.maxHp} color={lowHp ? "#ff3355" : "#1fff9a"} h={5} />
+            </div>
+            <span className={`font-tech text-[10px] ${snap.flashlight ? "text-[#ffd23a]" : "text-white/45"}`}>
+              🔦{Math.round(snap.battery)}%
+            </span>
+          </div>
+          {active && (
+            <div
+              className="flex max-w-[210px] items-center gap-1.5 border-l-2 bg-[#040912]/70 px-2.5 py-1 text-[11px] font-semibold backdrop-blur-sm"
+              style={{ borderColor: def.accent }}
+            >
+              <span>{active.icon}</span>
+              <span className="truncate text-white/90">{active.label}</span>
+              {active.target > 1 && (
+                <span className="ml-auto font-tech text-[10px] font-bold" style={{ color: def.accent }}>
+                  {Math.floor(active.progress)}/{active.target}
+                </span>
+              )}
+            </div>
           )}
         </div>
-      </div>
+      ) : (
+        <div
+          className="absolute left-4 top-4 w-[270px] border-l-2 bg-[#040912]/70 px-3.5 py-2.5 backdrop-blur-sm"
+          style={{
+            borderColor: def.accent,
+            clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%)",
+          }}
+        >
+          <div className="mb-1 flex items-center justify-between border-b border-white/10 pb-1">
+            <div className="truncate font-cinzel text-xs font-bold tracking-[0.2em] text-white/90">{def.title}</div>
+            <span className="font-tech text-[9px] tracking-widest text-white/50">[M] LOG</span>
+          </div>
+          <div className="space-y-1">
+            {snap.objectives.map((o) => {
+              const showVal = o.target > 1;
+              return (
+                <div key={o.id} className={o.active ? "" : "opacity-45"}>
+                  <div className="flex items-center gap-2 text-[13px] font-semibold">
+                    <span className="w-4 text-center text-sm">{o.done ? "✔" : o.icon}</span>
+                    <span className={`truncate ${o.done ? "text-[#4dffb0] line-through decoration-[#4dffb0]/50" : o.active ? "text-white" : "text-white/75"}`}>{o.label}</span>
+                    {showVal && (
+                      <span className="ml-auto font-tech text-[11px] font-bold" style={{ color: o.done ? "#4dffb0" : def.accent }}>
+                        {Math.floor(o.progress)}/{o.target}
+                      </span>
+                    )}
+                  </div>
+                  {showVal && !o.done && (
+                    <div className="ml-6 mt-1">
+                      <Bar value={o.progress} max={o.target} color={def.accent} h={3} />
+                    </div>
+                  )}
+                  {o.active && <div className="ml-6 mt-0.5 text-[11px] leading-snug text-white/60">{o.how}</div>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TOP-RIGHT: Option B weapon + stats beside compact radar on touch; full radar on desktop */}
+      {touchActions ? (
+        <div className="absolute right-2.5 top-2 flex items-start gap-2">
+          <div className="border-r-2 bg-[#040912]/75 px-2.5 py-1.5 text-right backdrop-blur-sm" style={{ borderColor: w.css }}>
+            <div className="font-display text-[11px] font-black tracking-wider" style={{ color: w.css }}>
+              {w.name.split(" ")[0]} · {w.cost === 0 ? "∞" : Math.floor(snap.energy)}
+            </div>
+            <div className="mt-0.5 font-tech text-[9px] tracking-wider text-white/65">
+              K <span className="text-[#4dffb0]">{snap.kills}</span> · H{" "}
+              <span className={snap.enemyCount ? "text-[#ff4a5a]" : "text-white/45"}>{snap.enemyCount}</span>
+              {showFps && (
+                <>
+                  {" "}
+                  · <span className="text-[#22e5ff]">{snap.fps}</span>
+                </>
+              )}
+            </div>
+          </div>
+          <Radar getLive={getLive} size={84} />
+        </div>
+      ) : (
+        <div className="absolute right-4 top-4 flex flex-col items-end gap-1.5">
+          <Radar getLive={getLive} size={156} />
+          <div
+            className="flex gap-3 border-r-2 border-[#22e5ff]/50 bg-[#040912]/75 px-3 py-1 font-tech text-[10px] tracking-widest"
+            style={{ clipPath: "polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px)" }}
+          >
+            <span className="text-white/50">
+              K <span className="text-[#4dffb0]">{snap.kills}</span>
+            </span>
+            <span className="text-white/50">
+              H <span className={snap.enemyCount ? "text-[#ff4a5a]" : "text-white/40"}>{snap.enemyCount}</span>
+            </span>
+            {showFps && (
+              <span className="text-white/50">
+                FPS <span className="text-[#22e5ff]">{snap.fps}</span>
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* crosshair */}
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
@@ -246,79 +309,84 @@ export default function Hud({
         )}
       </div>
 
-      {/* vitals */}
-      <div className="absolute bottom-2 left-2 w-[168px] space-y-1 sm:bottom-5 sm:left-5 sm:w-[290px] md:w-[340px]">
-        <div className="hud-panel px-2.5 py-2 sm:px-4 sm:py-3">
-          <div className="mb-1 flex items-end justify-between">
-            <span className="font-display text-[9px] font-bold tracking-[0.25em] text-white/50 sm:text-[10px]">VITALS</span>
-            <span className={`font-display text-xl font-black leading-none sm:text-3xl ${lowHp ? "blink text-[#ff3355]" : "text-white"}`}>
-              {Math.ceil(snap.hp)}
-              <span className="text-[10px] text-white/40 sm:text-xs"> / {snap.maxHp}</span>
-            </span>
-          </div>
-          <Bar value={snap.hp} max={snap.maxHp} color={lowHp ? "linear-gradient(90deg,#ff1f4a,#ff6a3a)" : "linear-gradient(90deg,#1fff9a,#7dffcf)"} h={10} segments={10} />
-          <div className="mt-1.5 grid grid-cols-2 gap-2 sm:mt-2 sm:gap-3">
-            <div>
-              <div className="mb-0.5 flex justify-between font-display text-[8px] font-bold tracking-widest text-white/50 sm:text-[9px]">
-                <span>STAMINA</span>
+      {/* vitals & weapons (desktop only — on touch they are top-docked for clean thumb space) */}
+      {!touchActions && (
+        <>
+          {/* vitals */}
+          <div className="absolute bottom-5 left-5 w-[290px] space-y-1 md:w-[340px]">
+            <div className="hud-panel px-4 py-3">
+              <div className="mb-1 flex items-end justify-between">
+                <span className="font-display text-[10px] font-bold tracking-[0.25em] text-white/50">VITALS</span>
+                <span className={`font-display text-3xl font-black leading-none ${lowHp ? "blink text-[#ff3355]" : "text-white"}`}>
+                  {Math.ceil(snap.hp)}
+                  <span className="text-xs text-white/40"> / {snap.maxHp}</span>
+                </span>
               </div>
-              <Bar value={snap.stamina} max={100} color="linear-gradient(90deg,#4d9bff,#9ad0ff)" h={4} />
-            </div>
-            <div>
-              <div className="mb-0.5 flex justify-between font-display text-[8px] font-bold tracking-widest text-white/50 sm:text-[9px]">
-                <span>LIGHT</span>
-                <span className={snap.flashlight ? "text-[#ffe98a]" : "text-white/40"}>{snap.flashlight ? "ON" : "OFF"}</span>
-              </div>
-              <Bar value={snap.battery} max={100} color={snap.battery < 20 ? "#ff3355" : "linear-gradient(90deg,#ffd23a,#fff2a8)"} h={4} />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* weapons */}
-      <div className="absolute bottom-2 right-2 w-[176px] sm:bottom-5 sm:right-5 sm:w-[300px] md:w-[360px]">
-        <div className="hud-panel px-2.5 py-2 sm:px-4 sm:py-3" style={{ ["--accent" as string]: w.css }}>
-          <div className="flex items-start justify-between">
-            <div className="min-w-0">
-              <div className="hidden font-display text-[10px] font-bold tracking-[0.3em] text-white/50 sm:block">{w.tag}</div>
-              <div className="truncate font-display text-xs font-black tracking-wider sm:text-base" style={{ color: w.css, textShadow: `0 0 14px ${w.css}` }}>
-                {w.name}
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="font-display text-xl font-black leading-none text-white sm:text-3xl">{w.cost === 0 ? "∞" : Math.floor(snap.energy)}</div>
-              <div className="font-display text-[8px] tracking-widest text-white/50 sm:text-[9px]">ENERGY</div>
-            </div>
-          </div>
-          <div className="mt-1.5 sm:mt-2">
-            <Bar value={snap.energy} max={snap.maxEnergy} color={`linear-gradient(90deg, ${w.css}, #ffffff)`} h={5} segments={16} />
-          </div>
-          <div className="mt-2 hidden grid-cols-4 gap-2 sm:mt-3 sm:grid">
-            {WEAPON_ORDER.map((id) => {
-              const wd = WEAPONS[id];
-              const has = snap.unlocked.includes(id);
-              const cur = snap.weapon === id;
-              return (
-                <div
-                  key={id}
-                  className="relative flex h-11 flex-col items-center justify-center border text-center"
-                  style={{
-                    borderColor: cur ? wd.css : "rgba(255,255,255,0.12)",
-                    background: cur ? `color-mix(in srgb, ${wd.css} 20%, transparent)` : "rgba(0,0,0,0.35)",
-                    opacity: has ? 1 : 0.35,
-                    boxShadow: cur ? `0 0 14px ${wd.css}55` : "none",
-                  }}
-                >
-                  <span className="font-display text-[10px] font-black" style={{ color: has ? wd.css : "#889" }}>
-                    {has ? wd.slot : "🔒"}
-                  </span>
-                  <span className="font-display text-[8px] font-bold tracking-wider text-white/70">{wd.name.split(" ")[0]}</span>
+              <Bar value={snap.hp} max={snap.maxHp} color={lowHp ? "linear-gradient(90deg,#ff1f4a,#ff6a3a)" : "linear-gradient(90deg,#1fff9a,#7dffcf)"} h={10} segments={10} />
+              <div className="mt-2 grid grid-cols-2 gap-3">
+                <div>
+                  <div className="mb-0.5 flex justify-between font-display text-[9px] font-bold tracking-widest text-white/50">
+                    <span>STAMINA</span>
+                  </div>
+                  <Bar value={snap.stamina} max={100} color="linear-gradient(90deg,#4d9bff,#9ad0ff)" h={4} />
                 </div>
-              );
-            })}
+                <div>
+                  <div className="mb-0.5 flex justify-between font-display text-[9px] font-bold tracking-widest text-white/50">
+                    <span>LIGHT</span>
+                    <span className={snap.flashlight ? "text-[#ffe98a]" : "text-white/40"}>{snap.flashlight ? "ON" : "OFF"}</span>
+                  </div>
+                  <Bar value={snap.battery} max={100} color={snap.battery < 20 ? "#ff3355" : "linear-gradient(90deg,#ffd23a,#fff2a8)"} h={4} />
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+
+          {/* weapons */}
+          <div className="absolute bottom-5 right-5 w-[300px] md:w-[360px]">
+            <div className="hud-panel px-4 py-3" style={{ ["--accent" as string]: w.css }}>
+              <div className="flex items-start justify-between">
+                <div className="min-w-0">
+                  <div className="font-display text-[10px] font-bold tracking-[0.3em] text-white/50">{w.tag}</div>
+                  <div className="truncate font-display text-base font-black tracking-wider" style={{ color: w.css, textShadow: `0 0 14px ${w.css}` }}>
+                    {w.name}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="font-display text-3xl font-black leading-none text-white">{w.cost === 0 ? "∞" : Math.floor(snap.energy)}</div>
+                  <div className="font-display text-[9px] tracking-widest text-white/50">ENERGY</div>
+                </div>
+              </div>
+              <div className="mt-2">
+                <Bar value={snap.energy} max={snap.maxEnergy} color={`linear-gradient(90deg, ${w.css}, #ffffff)`} h={5} segments={16} />
+              </div>
+              <div className="mt-3 grid grid-cols-4 gap-2">
+                {WEAPON_ORDER.map((id) => {
+                  const wd = WEAPONS[id];
+                  const has = snap.unlocked.includes(id);
+                  const cur = snap.weapon === id;
+                  return (
+                    <div
+                      key={id}
+                      className="relative flex h-11 flex-col items-center justify-center border text-center"
+                      style={{
+                        borderColor: cur ? wd.css : "rgba(255,255,255,0.12)",
+                        background: cur ? `color-mix(in srgb, ${wd.css} 20%, transparent)` : "rgba(0,0,0,0.35)",
+                        opacity: has ? 1 : 0.35,
+                        boxShadow: cur ? `0 0 14px ${wd.css}55` : "none",
+                      }}
+                    >
+                      <span className="font-display text-[10px] font-black" style={{ color: has ? wd.css : "#889" }}>
+                        {has ? wd.slot : "🔒"}
+                      </span>
+                      <span className="font-display text-[8px] font-bold tracking-wider text-white/70">{wd.name.split(" ")[0]}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* touch controls for phone & tablet */}
       {touchActions && (
@@ -347,17 +415,9 @@ export default function Hud({
             }}
           />
 
-          {/* Top Pause button for mobile/tablet */}
-          <button
-            onClick={touchActions.pause}
-            className="pointer-events-auto absolute left-2 top-[110px] z-30 border border-white/20 bg-black/60 px-2.5 py-1 font-tech text-[10px] tracking-widest text-white/80 backdrop-blur-sm sm:left-4 sm:top-[168px]"
-          >
-            ⏸ PAUSE
-          </button>
-
-          {/* Left Virtual Joystick */}
+          {/* Left Virtual Joystick (free bottom-left corner) */}
           <div
-            className="pointer-events-auto absolute bottom-24 left-4 z-30 flex h-28 w-28 touch-none items-center justify-center rounded-full border-2 border-[#22e5ff]/35 bg-black/45 backdrop-blur-sm sm:bottom-28 sm:left-6 sm:h-32 sm:w-32"
+            className="pointer-events-auto absolute bottom-5 left-5 z-30 flex h-28 w-28 touch-none items-center justify-center rounded-full border-2 border-[#22e5ff]/40 bg-black/45 backdrop-blur-sm sm:bottom-7 sm:left-7 sm:h-32 sm:w-32"
             onPointerDown={(e) => {
               joyPtr.current = e.pointerId;
               const rect = e.currentTarget.getBoundingClientRect();
@@ -401,15 +461,15 @@ export default function Hud({
             />
           </div>
 
-          {/* Right Action Cluster */}
-          <div className="pointer-events-auto absolute bottom-24 right-4 z-30 flex flex-col items-end gap-2.5 sm:bottom-28 sm:right-6">
-            <div className="flex gap-2">
+          {/* Right Action Cluster (Option B: spaced 2x2 utility + large FIRE) */}
+          <div className="pointer-events-auto absolute bottom-5 right-5 z-30 flex items-end gap-3.5 sm:bottom-7 sm:right-7">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 onPointerDown={(e) => {
                   e.stopPropagation();
                   touchActions.flash();
                 }}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-[#ffd23a]/50 bg-black/60 font-tech text-[10px] font-bold text-[#ffd23a]"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-[#ffd23a]/50 bg-black/60 font-tech text-xs font-bold text-[#ffd23a]"
               >
                 🔦
               </button>
@@ -431,38 +491,38 @@ export default function Hud({
               >
                 USE
               </button>
-            </div>
-            <div className="flex items-center gap-3">
               <button
                 onPointerDown={(e) => {
                   e.stopPropagation();
                   touchActions.jump();
                 }}
-                className="flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-black/60 font-tech text-[10px] font-bold text-white"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-black/60 font-tech text-[10px] font-bold text-white"
               >
                 JUMP
               </button>
-              <button
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  touchActions.fire(true);
-                }}
-                onPointerUp={(e) => {
-                  e.stopPropagation();
-                  touchActions.fire(false);
-                }}
-                onPointerCancel={() => touchActions.fire(false)}
-                className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#ff2bd6] bg-[#ff2bd6]/30 font-tech text-xs font-black tracking-wider text-white shadow-[0_0_20px_rgba(255,43,214,0.5)]"
-              >
-                FIRE
-              </button>
             </div>
+            <button
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                touchActions.fire(true);
+              }}
+              onPointerUp={(e) => {
+                e.stopPropagation();
+                touchActions.fire(false);
+              }}
+              onPointerCancel={() => touchActions.fire(false)}
+              className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#ff2bd6] bg-[#ff2bd6]/30 font-tech text-xs font-black tracking-wider text-white shadow-[0_0_20px_rgba(255,43,214,0.5)]"
+            >
+              FIRE
+            </button>
           </div>
         </>
       )}
 
       {/* radio */}
-      <div className="absolute bottom-[200px] left-1/2 -translate-x-1/2">{radio.length > 0 && <RadioBox key={radio[0].id} item={radio[0]} onDone={onRadioDone} />}</div>
+      <div className={`absolute left-1/2 -translate-x-1/2 ${touchActions ? "bottom-3" : "bottom-[200px]"}`}>
+        {radio.length > 0 && <RadioBox key={radio[0].id} item={radio[0]} onDone={onRadioDone} />}
+      </div>
 
       {/* subtle bottom controls hint (desktop only) */}
       {hintVisible && !touchActions && (
